@@ -1,0 +1,37 @@
+# Render Blueprint for the Boda Fix backend: Dashboard -> New -> Blueprint -> this repository.
+# Free plans only. The phone app talks to the "boda-fix-api" service over HTTPS and WSS.
+databases:
+  - name: boda-fix-db
+    plan: free
+    postgresMajorVersion: "17"
+
+services:
+  - type: keyvalue
+    name: boda-fix-redis
+    plan: free
+    ipAllowList: []                        # only Render services may connect
+
+  - type: web
+    name: boda-fix-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DATABASE_URL
+        fromDatabase: { name: boda-fix-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: boda-fix-redis, property: connectionString }
+      - key: SECRET_KEY
+        generateValue: true
+      - key: AC_VERIFICATION                # free plans cannot send email: no sign-in codes
+        value: ""
+      - key: DB_POOL
+        value: "true"
+      - key: ALLOWED_HOSTS                  # e.g. boda-fix-api.onrender.com (after the first deploy)
+        sync: false
+      - key: WEB_ORIGINS                    # phones send no Origin header; leave empty if no web app
+        sync: false

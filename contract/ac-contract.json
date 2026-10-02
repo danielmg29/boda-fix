@@ -1,0 +1,1184 @@
+{
+  "auth": {
+    "mode": "multi",
+    "tokens": {
+      "accessSeconds": 600,
+      "refreshDays": 30
+    },
+    "verification": [
+      "email"
+    ]
+  },
+  "errors": {
+    "CONFLICT": {
+      "message": "Someone else changed this record. Reload and try again.",
+      "retryable": false,
+      "status": 409
+    },
+    "DUPLICATE": {
+      "message": "A record with these values already exists.",
+      "retryable": false,
+      "status": 409
+    },
+    "FORBIDDEN": {
+      "message": "Your role cannot do that.",
+      "retryable": false,
+      "status": 403
+    },
+    "LIMIT_EXCEEDED": {
+      "message": "That request is too large.",
+      "retryable": false,
+      "status": 413
+    },
+    "NOT_FOUND": {
+      "message": "We could not find that record.",
+      "retryable": false,
+      "status": 404
+    },
+    "RATE_LIMITED": {
+      "message": "Too many requests. Wait a moment.",
+      "retryable": true,
+      "status": 429
+    },
+    "UNAUTHENTICATED": {
+      "message": "Please sign in again.",
+      "retryable": false,
+      "status": 401
+    },
+    "UNAVAILABLE": {
+      "message": "The service is busy. Try again.",
+      "retryable": true,
+      "status": 503
+    },
+    "VALIDATION": {
+      "message": "Please check the highlighted fields.",
+      "retryable": false,
+      "status": 422
+    }
+  },
+  "limits": {
+    "maxBodyBytes": 1048576,
+    "maxUploadBytes": 5242880
+  },
+  "meta": {
+    "apiBase": "/api/v1",
+    "contractVersion": "1.0.0",
+    "generatedBy": "manage.py contract export",
+    "mediaBase": "/media/"
+  },
+  "models": {
+    "invitation": {
+      "actions": [
+        {
+          "icon": "plus",
+          "kind": "create",
+          "label": "New invitation",
+          "name": "create",
+          "policy": "invitation.create",
+          "tone": "primary"
+        }
+      ],
+      "appendOnly": true,
+      "displayField": "email",
+      "events": {
+        "kinds": [
+          "created",
+          "updated"
+        ],
+        "topic": "t:{tenant}:m:invitation"
+      },
+      "fields": [
+        {
+          "label": "Id",
+          "name": "id",
+          "readOnly": true,
+          "type": "uuid",
+          "weight": 10,
+          "widget": "hidden"
+        },
+        {
+          "label": "Email",
+          "maxLength": 254,
+          "name": "email",
+          "required": true,
+          "type": "email",
+          "weight": 20,
+          "widget": "email"
+        },
+        {
+          "choices": [
+            {
+              "label": "Owner",
+              "tone": "primary",
+              "value": "owner"
+            },
+            {
+              "label": "Mechanic",
+              "tone": "info",
+              "value": "mechanic"
+            },
+            {
+              "label": "Front desk",
+              "tone": "neutral",
+              "value": "front_desk"
+            }
+          ],
+          "default": "mechanic",
+          "filter": [
+            "eq"
+          ],
+          "label": "Role",
+          "name": "role",
+          "type": "enum",
+          "weight": 30,
+          "widget": "select"
+        },
+        {
+          "label": "Name",
+          "maxLength": 120,
+          "name": "display_name",
+          "required": true,
+          "type": "string",
+          "weight": 40,
+          "widget": "text"
+        },
+        {
+          "label": "Expires at",
+          "name": "expires_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 50,
+          "widget": "relative-time"
+        },
+        {
+          "label": "Accepted at",
+          "name": "accepted_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 60,
+          "widget": "relative-time"
+        },
+        {
+          "label": "Invited by",
+          "name": "invited_by",
+          "readOnly": true,
+          "relation": {
+            "model": "member"
+          },
+          "type": "relation",
+          "weight": 70,
+          "widget": "relation"
+        },
+        {
+          "label": "Created at",
+          "name": "created_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 80,
+          "widget": "datetime"
+        },
+        {
+          "label": "Invite link (shown once)",
+          "name": "invite_url",
+          "readOnly": true,
+          "type": "string",
+          "weight": 1000,
+          "widget": "copy-link"
+        }
+      ],
+      "icon": "mail",
+      "key": "invitation",
+      "label": "Invitation",
+      "labelPlural": "Invitations",
+      "list": {
+        "defaultPageSize": 25,
+        "fields": [
+          "display_name",
+          "email",
+          "role",
+          "invited_by",
+          "expires_at",
+          "accepted_at"
+        ],
+        "maxPageSize": 100
+      },
+      "navWeight": 45,
+      "offline": false,
+      "ordering": [
+        "-created_at",
+        "-id"
+      ],
+      "search": [
+        "email",
+        "display_name"
+      ]
+    },
+    "job": {
+      "actions": [
+        {
+          "icon": "plus",
+          "kind": "create",
+          "label": "New job",
+          "name": "create",
+          "policy": "job.create",
+          "tone": "primary"
+        },
+        {
+          "icon": "pencil",
+          "kind": "update",
+          "label": "Edit",
+          "name": "update",
+          "policy": "job.update",
+          "tone": "neutral"
+        },
+        {
+          "icon": "search",
+          "kind": "command",
+          "label": "Start diagnosis",
+          "name": "diagnose",
+          "policy": "job.diagnose",
+          "tone": "info",
+          "when": {
+            "status": [
+              "received"
+            ]
+          }
+        },
+        {
+          "icon": "package",
+          "kind": "command",
+          "label": "Waiting for parts",
+          "name": "need_parts",
+          "policy": "job.need_parts",
+          "tone": "warning",
+          "when": {
+            "status": [
+              "diagnosing",
+              "fixing"
+            ]
+          }
+        },
+        {
+          "icon": "wrench",
+          "kind": "command",
+          "label": "Start fixing",
+          "name": "fix",
+          "policy": "job.fix",
+          "tone": "primary",
+          "when": {
+            "status": [
+              "diagnosing",
+              "waiting_parts"
+            ]
+          }
+        },
+        {
+          "icon": "check",
+          "kind": "command",
+          "label": "Mark ready",
+          "name": "ready",
+          "policy": "job.ready",
+          "tone": "success",
+          "when": {
+            "status": [
+              "fixing"
+            ]
+          }
+        },
+        {
+          "confirm": "The bike leaves the garage and the job is closed.",
+          "icon": "hand-coins",
+          "input": [
+            "paid_via"
+          ],
+          "kind": "command",
+          "label": "Rider collected",
+          "name": "collect",
+          "policy": "job.collect",
+          "tone": "success",
+          "when": {
+            "status": [
+              "ready"
+            ]
+          }
+        },
+        {
+          "confirm": "The job is closed without any work charged.",
+          "icon": "x",
+          "kind": "command",
+          "label": "Cancel job",
+          "name": "cancel",
+          "policy": "job.cancel",
+          "tone": "danger",
+          "when": {
+            "status": [
+              "received",
+              "diagnosing",
+              "waiting_parts"
+            ]
+          }
+        },
+        {
+          "icon": "message-square",
+          "kind": "command",
+          "label": "Tell the rider",
+          "name": "notify",
+          "online": true,
+          "policy": "job.notify",
+          "tone": "primary",
+          "when": {
+            "status": [
+              "ready"
+            ]
+          }
+        }
+      ],
+      "appendOnly": false,
+      "displayField": "plate",
+      "events": {
+        "kinds": [
+          "created",
+          "updated"
+        ],
+        "topic": "t:{tenant}:m:job"
+      },
+      "fields": [
+        {
+          "label": "Job number",
+          "maxLength": 16,
+          "name": "number",
+          "readOnly": true,
+          "type": "string",
+          "weight": 10,
+          "widget": "code"
+        },
+        {
+          "filter": [
+            "eq"
+          ],
+          "group": "Bike",
+          "help": "As written on the bike, for example KMFB 482L.",
+          "label": "Number plate",
+          "maxLength": 10,
+          "name": "plate",
+          "pattern": "^KM[A-Z]{2} \\d{3}[A-Z]$",
+          "patternMessage": "Use the format KMFB 482L.",
+          "required": true,
+          "type": "string",
+          "weight": 20,
+          "widget": "plate"
+        },
+        {
+          "group": "Bike",
+          "label": "Bike model",
+          "maxLength": 40,
+          "name": "bike",
+          "type": "string",
+          "weight": 30,
+          "widget": "text"
+        },
+        {
+          "group": "Bike",
+          "label": "Rider",
+          "maxLength": 80,
+          "name": "rider_name",
+          "required": true,
+          "role": "subtitle",
+          "type": "string",
+          "weight": 40,
+          "widget": "text"
+        },
+        {
+          "group": "Bike",
+          "label": "Rider's phone",
+          "maxLength": 13,
+          "name": "rider_phone",
+          "type": "string",
+          "weight": 50,
+          "widget": "phone"
+        },
+        {
+          "group": "Fault",
+          "help": "What the rider says is wrong, in their words.",
+          "label": "Fault reported",
+          "maxLength": 500,
+          "name": "fault",
+          "required": true,
+          "role": "title-secondary",
+          "type": "text",
+          "weight": 60,
+          "widget": "textarea"
+        },
+        {
+          "choices": [
+            {
+              "label": "Routine",
+              "tone": "neutral",
+              "value": "routine"
+            },
+            {
+              "label": "Urgent",
+              "tone": "danger",
+              "value": "urgent"
+            }
+          ],
+          "default": "routine",
+          "filter": [
+            "eq"
+          ],
+          "group": "Fault",
+          "label": "Priority",
+          "name": "priority",
+          "type": "enum",
+          "weight": 70,
+          "widget": "select"
+        },
+        {
+          "choices": [
+            {
+              "label": "Received",
+              "tone": "neutral",
+              "value": "received"
+            },
+            {
+              "label": "Diagnosing",
+              "tone": "info",
+              "value": "diagnosing"
+            },
+            {
+              "label": "Waiting parts",
+              "tone": "warning",
+              "value": "waiting_parts"
+            },
+            {
+              "label": "Fixing",
+              "tone": "primary",
+              "value": "fixing"
+            },
+            {
+              "label": "Ready",
+              "tone": "success",
+              "value": "ready"
+            },
+            {
+              "label": "Collected",
+              "tone": "neutral",
+              "value": "collected"
+            },
+            {
+              "label": "Cancelled",
+              "tone": "danger",
+              "value": "cancelled"
+            }
+          ],
+          "default": "received",
+          "filter": [
+            "eq",
+            "in"
+          ],
+          "label": "Status",
+          "name": "status",
+          "readOnly": true,
+          "type": "enum",
+          "weight": 80,
+          "widget": "status"
+        },
+        {
+          "filter": [
+            "eq"
+          ],
+          "group": "Work",
+          "label": "Mechanic",
+          "name": "mechanic",
+          "relation": {
+            "filter": {
+              "is_active": "true",
+              "role": "mechanic"
+            },
+            "model": "member"
+          },
+          "type": "relation",
+          "weight": 90,
+          "widget": "relation"
+        },
+        {
+          "group": "Fault",
+          "label": "Photo",
+          "maxLength": 200,
+          "name": "photo",
+          "type": "string",
+          "weight": 100,
+          "widget": "image"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "default": "0.00",
+          "group": "Work",
+          "label": "Labour",
+          "max": "100000",
+          "maxDigits": 10,
+          "min": "0.00",
+          "name": "labour",
+          "type": "decimal",
+          "weight": 110,
+          "widget": "currency"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "default": "0.00",
+          "label": "Parts",
+          "maxDigits": 10,
+          "name": "parts_total",
+          "readOnly": true,
+          "type": "decimal",
+          "weight": 120,
+          "widget": "currency"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "default": "0.00",
+          "label": "Total",
+          "maxDigits": 10,
+          "name": "total",
+          "readOnly": true,
+          "type": "decimal",
+          "weight": 130,
+          "widget": "currency"
+        },
+        {
+          "choices": [
+            {
+              "label": "Cash",
+              "tone": "neutral",
+              "value": "cash"
+            },
+            {
+              "label": "M-Pesa",
+              "tone": "neutral",
+              "value": "mpesa"
+            }
+          ],
+          "label": "Paid with",
+          "name": "paid_via",
+          "type": "enum",
+          "weight": 140,
+          "widget": "select"
+        },
+        {
+          "label": "Rider told",
+          "name": "notified_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 150,
+          "widget": "relative-time"
+        },
+        {
+          "filter": [
+            "gte",
+            "lte"
+          ],
+          "label": "Opened",
+          "name": "opened_at",
+          "type": "datetime",
+          "weight": 160,
+          "widget": "relative-time"
+        },
+        {
+          "default": 1,
+          "label": "Version",
+          "max": "2147483647",
+          "min": "0",
+          "name": "version",
+          "readOnly": true,
+          "type": "integer",
+          "weight": 170,
+          "widget": "number"
+        },
+        {
+          "filter": [
+            "in"
+          ],
+          "label": "Id",
+          "name": "id",
+          "readOnly": true,
+          "type": "uuid",
+          "weight": 180,
+          "widget": "hidden"
+        },
+        {
+          "label": "Created by",
+          "name": "created_by",
+          "readOnly": true,
+          "relation": {
+            "model": "member"
+          },
+          "type": "relation",
+          "weight": 190,
+          "widget": "relation"
+        },
+        {
+          "label": "Updated at",
+          "name": "updated_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 200,
+          "widget": "relative-time"
+        }
+      ],
+      "icon": "wrench",
+      "key": "job",
+      "label": "Job",
+      "labelPlural": "Jobs",
+      "list": {
+        "defaultPageSize": 25,
+        "fields": [
+          "plate",
+          "status",
+          "fault",
+          "rider_name",
+          "priority",
+          "total",
+          "opened_at"
+        ],
+        "maxPageSize": 100
+      },
+      "navWeight": 10,
+      "offline": true,
+      "ordering": [
+        "-opened_at",
+        "-id"
+      ],
+      "search": [
+        "plate",
+        "rider_name",
+        "number",
+        "fault"
+      ]
+    },
+    "jobpart": {
+      "actions": [
+        {
+          "icon": "plus",
+          "kind": "create",
+          "label": "New part used",
+          "name": "create",
+          "policy": "jobpart.create",
+          "tone": "primary"
+        }
+      ],
+      "appendOnly": true,
+      "displayField": "part",
+      "events": {
+        "kinds": [
+          "created",
+          "updated"
+        ],
+        "topic": "t:{tenant}:m:jobpart"
+      },
+      "fields": [
+        {
+          "filter": [
+            "in"
+          ],
+          "label": "Id",
+          "name": "id",
+          "readOnly": true,
+          "type": "uuid",
+          "weight": 10,
+          "widget": "hidden"
+        },
+        {
+          "filter": [
+            "eq"
+          ],
+          "label": "Job",
+          "name": "job",
+          "relation": {
+            "model": "job"
+          },
+          "required": true,
+          "type": "relation",
+          "weight": 20,
+          "widget": "relation"
+        },
+        {
+          "label": "Part",
+          "name": "part",
+          "relation": {
+            "model": "part"
+          },
+          "required": true,
+          "type": "relation",
+          "weight": 30,
+          "widget": "relation"
+        },
+        {
+          "default": 1,
+          "label": "Quantity",
+          "max": "50",
+          "min": "1",
+          "name": "quantity",
+          "type": "integer",
+          "unit": "pcs",
+          "weight": 40,
+          "widget": "quantity"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "label": "Price each",
+          "maxDigits": 10,
+          "name": "unit_price",
+          "readOnly": true,
+          "type": "decimal",
+          "weight": 50,
+          "widget": "currency"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "label": "Amount",
+          "maxDigits": 10,
+          "name": "amount",
+          "readOnly": true,
+          "type": "decimal",
+          "weight": 60,
+          "widget": "currency"
+        },
+        {
+          "label": "Added by",
+          "name": "added_by",
+          "readOnly": true,
+          "relation": {
+            "model": "member"
+          },
+          "type": "relation",
+          "weight": 70,
+          "widget": "relation"
+        },
+        {
+          "label": "Added at",
+          "name": "added_at",
+          "type": "datetime",
+          "weight": 80,
+          "widget": "relative-time"
+        }
+      ],
+      "icon": "package",
+      "key": "jobpart",
+      "label": "Part used",
+      "labelPlural": "Parts used",
+      "list": {
+        "defaultPageSize": 25,
+        "fields": [
+          "part",
+          "quantity",
+          "unit_price",
+          "amount",
+          "added_at"
+        ],
+        "maxPageSize": 100
+      },
+      "navWeight": 90,
+      "offline": true,
+      "ordering": [
+        "added_at",
+        "id"
+      ],
+      "search": []
+    },
+    "member": {
+      "actions": [
+        {
+          "icon": "pencil",
+          "kind": "update",
+          "label": "Edit",
+          "name": "update",
+          "policy": "member.update",
+          "tone": "neutral"
+        },
+        {
+          "confirm": "They will lose access to this garage.",
+          "icon": "user-x",
+          "kind": "command",
+          "label": "Deactivate",
+          "name": "deactivate",
+          "policy": "member.deactivate",
+          "tone": "danger",
+          "when": {
+            "is_active": [
+              "True"
+            ]
+          }
+        },
+        {
+          "icon": "user-check",
+          "kind": "command",
+          "label": "Reactivate",
+          "name": "reactivate",
+          "policy": "member.reactivate",
+          "tone": "success",
+          "when": {
+            "is_active": [
+              "False"
+            ]
+          }
+        }
+      ],
+      "appendOnly": false,
+      "displayField": "display_name",
+      "events": {
+        "kinds": [
+          "created",
+          "updated"
+        ],
+        "topic": "t:{tenant}:m:member"
+      },
+      "fields": [
+        {
+          "default": 1,
+          "label": "Version",
+          "max": "2147483647",
+          "min": "0",
+          "name": "version",
+          "readOnly": true,
+          "type": "integer",
+          "weight": 10,
+          "widget": "number"
+        },
+        {
+          "label": "Id",
+          "name": "id",
+          "readOnly": true,
+          "type": "uuid",
+          "weight": 20,
+          "widget": "hidden"
+        },
+        {
+          "label": "Name",
+          "maxLength": 120,
+          "name": "display_name",
+          "required": true,
+          "type": "string",
+          "weight": 30,
+          "widget": "text"
+        },
+        {
+          "choices": [
+            {
+              "label": "Owner",
+              "tone": "primary",
+              "value": "owner"
+            },
+            {
+              "label": "Mechanic",
+              "tone": "info",
+              "value": "mechanic"
+            },
+            {
+              "label": "Front desk",
+              "tone": "neutral",
+              "value": "front_desk"
+            }
+          ],
+          "default": "mechanic",
+          "fieldPolicy": {
+            "write": "member.invite"
+          },
+          "filter": [
+            "eq",
+            "in"
+          ],
+          "label": "Role",
+          "name": "role",
+          "type": "enum",
+          "weight": 40,
+          "widget": "select"
+        },
+        {
+          "help": "Format 07XX XXX XXX or 2547XXXXXXXX.",
+          "label": "Phone",
+          "maxLength": 13,
+          "name": "phone",
+          "type": "string",
+          "weight": 50,
+          "widget": "phone"
+        },
+        {
+          "default": true,
+          "filter": [
+            "eq"
+          ],
+          "label": "Active",
+          "name": "is_active",
+          "readOnly": true,
+          "type": "boolean",
+          "weight": 60,
+          "widget": "status-boolean"
+        },
+        {
+          "label": "Joined at",
+          "name": "joined_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 70,
+          "widget": "datetime"
+        },
+        {
+          "label": "Email",
+          "name": "email",
+          "readOnly": true,
+          "type": "email",
+          "weight": 1000,
+          "widget": "email"
+        }
+      ],
+      "icon": "users",
+      "key": "member",
+      "label": "Member",
+      "labelPlural": "Members",
+      "list": {
+        "defaultPageSize": 25,
+        "fields": [
+          "display_name",
+          "role",
+          "phone",
+          "email",
+          "is_active"
+        ],
+        "maxPageSize": 100
+      },
+      "navWeight": 40,
+      "offline": false,
+      "ordering": [
+        "display_name",
+        "id"
+      ],
+      "search": [
+        "display_name",
+        "phone",
+        "user__email"
+      ]
+    },
+    "part": {
+      "actions": [
+        {
+          "icon": "plus",
+          "kind": "create",
+          "label": "New part",
+          "name": "create",
+          "policy": "part.create",
+          "tone": "primary"
+        },
+        {
+          "icon": "pencil",
+          "kind": "update",
+          "label": "Edit",
+          "name": "update",
+          "policy": "part.update",
+          "tone": "neutral"
+        }
+      ],
+      "appendOnly": false,
+      "displayField": "name",
+      "events": {
+        "kinds": [
+          "created",
+          "updated"
+        ],
+        "topic": "t:{tenant}:m:part"
+      },
+      "fields": [
+        {
+          "default": 1,
+          "label": "Version",
+          "max": "2147483647",
+          "min": "0",
+          "name": "version",
+          "readOnly": true,
+          "type": "integer",
+          "weight": 10,
+          "widget": "number"
+        },
+        {
+          "filter": [
+            "in"
+          ],
+          "label": "Id",
+          "name": "id",
+          "readOnly": true,
+          "type": "uuid",
+          "weight": 20,
+          "widget": "hidden"
+        },
+        {
+          "fieldPolicy": {
+            "write": "part.price"
+          },
+          "label": "Name",
+          "maxLength": 80,
+          "name": "name",
+          "required": true,
+          "type": "string",
+          "weight": 30,
+          "widget": "text"
+        },
+        {
+          "currency": "KES",
+          "decimalPlaces": 2,
+          "fieldPolicy": {
+            "write": "part.price"
+          },
+          "label": "Price",
+          "maxDigits": 10,
+          "min": "1.00",
+          "name": "price",
+          "required": true,
+          "type": "decimal",
+          "weight": 40,
+          "widget": "currency"
+        },
+        {
+          "default": 0,
+          "fieldPolicy": {
+            "write": "part.restock"
+          },
+          "label": "In stock",
+          "max": "2147483647",
+          "min": "0",
+          "name": "stock",
+          "type": "integer",
+          "unit": "pcs",
+          "weight": 50,
+          "widget": "quantity"
+        },
+        {
+          "default": 2,
+          "label": "Reorder at",
+          "max": "2147483647",
+          "min": "0",
+          "name": "reorder_at",
+          "type": "integer",
+          "unit": "pcs",
+          "weight": 60,
+          "widget": "number"
+        },
+        {
+          "label": "Updated at",
+          "name": "updated_at",
+          "readOnly": true,
+          "type": "datetime",
+          "weight": 70,
+          "widget": "relative-time"
+        }
+      ],
+      "icon": "package",
+      "key": "part",
+      "label": "Part",
+      "labelPlural": "Parts",
+      "list": {
+        "defaultPageSize": 25,
+        "fields": [
+          "name",
+          "price",
+          "stock",
+          "reorder_at"
+        ],
+        "maxPageSize": 100
+      },
+      "navWeight": 30,
+      "offline": false,
+      "ordering": [
+        "name",
+        "id"
+      ],
+      "search": [
+        "name"
+      ]
+    }
+  },
+  "policies": {
+    "roles": [
+      {
+        "label": "Owner",
+        "name": "owner",
+        "permissions": [
+          "*"
+        ]
+      },
+      {
+        "label": "Mechanic",
+        "name": "mechanic",
+        "permissions": [
+          "job.create",
+          "job.diagnose",
+          "job.fix",
+          "job.list",
+          "job.need_parts",
+          "job.ready",
+          "job.update",
+          "jobpart.create",
+          "jobpart.list",
+          "member.list",
+          "part.list",
+          "stats.view"
+        ]
+      },
+      {
+        "label": "Front desk",
+        "name": "front_desk",
+        "permissions": [
+          "job.cancel",
+          "job.collect",
+          "job.create",
+          "job.list",
+          "job.notify",
+          "job.update",
+          "jobpart.list",
+          "member.list",
+          "part.list",
+          "part.restock",
+          "part.update",
+          "stats.view"
+        ]
+      }
+    ]
+  },
+  "stats": {
+    "job.today": {
+      "items": [
+        {
+          "format": "integer",
+          "key": "open",
+          "label": "Bikes in the garage",
+          "tone": "info"
+        },
+        {
+          "format": "integer",
+          "key": "waiting_parts",
+          "label": "Waiting for parts",
+          "tone": "warning"
+        },
+        {
+          "format": "integer",
+          "key": "ready",
+          "label": "Ready for the rider",
+          "tone": "success"
+        },
+        {
+          "currency": "KES",
+          "format": "currency",
+          "key": "taken",
+          "label": "Taken today",
+          "tone": "primary"
+        }
+      ],
+      "label": "Today at the garage",
+      "model": "job",
+      "name": "job.today"
+    }
+  }
+}

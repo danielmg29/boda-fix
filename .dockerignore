@@ -1,0 +1,15 @@
+# Keep the build context small and secret-free: Docker only needs the backend and contract.
+app
+design
+tools
+_logs
+_queue
+_inbox
+_smoke
+**/.venv
+**/__pycache__
+**/*.pyc
+.git
+.env
+backend/staticfiles
+backend/media

@@ -1,0 +1,47 @@
+# Every push and pull request: the backend's tests, then the app's analyzer and tests.
+# The app job regenerates tokens, contract code and Drift code first, exactly as a
+# developer does, so a contract change that breaks the phone fails here, not on a phone.
+name: ci
+on:
+  pull_request:
+  push: { branches: [main] }
+
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: boda, POSTGRES_PASSWORD: boda, POSTGRES_DB: boda }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis: { image: "redis:7", ports: ["6379:6379"] }
+    env:
+      DATABASE_URL: postgres://boda:boda@localhost:5432/boda
+      REDIS_URL: redis://localhost:6379/0
+      DB_POOL: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cd backend && uv sync --frozen
+      - run: cd backend && uv run ruff check apps core config tests
+      - run: cd backend && uv run python manage.py contract check
+      - run: cd backend && uv run pytest -q
+
+  app:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - name: generate (tokens, contract, Drift)
+        run: |
+          dart run tool/gen_tokens.dart
+          dart run tool/gen_contract.dart
+          dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

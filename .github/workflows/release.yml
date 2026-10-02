@@ -1,0 +1,58 @@
+# Push a tag like v0.2.0 and GitHub builds a SIGNED release APK and publishes it on the
+# repository's Releases page, where riders' garages can download it.
+#
+# Needs (Settings -> Secrets and variables -> Actions), set once by tools/stage-03-github.ps1:
+#   secrets:   BODA_KEYSTORE_BASE64, BODA_KEYSTORE_PASSWORD, BODA_KEY_ALIAS, BODA_KEY_PASSWORD
+#   variable:  API_URL   (your deployed backend, e.g. https://boda-fix-api.onrender.com)
+name: release
+on:
+  push: { tags: ["v*"] }
+
+permissions: { contents: write }   # to create the release
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: refuse to publish an unsigned or unconfigured build
+        env:
+          KS: ${{ secrets.BODA_KEYSTORE_BASE64 }}
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          test -n "$KS" || { echo "::error::BODA_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          case "$API_URL" in https://*) ;; *) echo "::error::API_URL variable must be an https:// URL"; exit 1;; esac
+      - name: restore the keystore
+        run: echo "${{ secrets.BODA_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.jks"
+      - run: flutter pub get
+      - run: |
+          dart run tool/gen_tokens.dart
+          dart run tool/gen_contract.dart
+          dart run build_runner build --delete-conflicting-outputs
+      - run: flutter test
+      - name: build the signed APK
+        env:
+          BODA_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          BODA_KEYSTORE_PASSWORD: ${{ secrets.BODA_KEYSTORE_PASSWORD }}
+          BODA_KEY_ALIAS: ${{ secrets.BODA_KEY_ALIAS }}
+          BODA_KEY_PASSWORD: ${{ secrets.BODA_KEY_PASSWORD }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          flutter build apk --release \
+            --build-name="$VERSION" --build-number="${{ github.run_number }}" \
+            --dart-define=API_URL="${{ vars.API_URL }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/boda-fix-$GITHUB_REF_NAME.apk"
+      - name: check the signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs "build/boda-fix-$GITHUB_REF_NAME.apk" | head -3
+      - name: publish the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "$GITHUB_REF_NAME" "build/boda-fix-$GITHUB_REF_NAME.apk" \
+            --title "Boda Fix $GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,9 @@
+# Windows PowerShell 5.1 reads scripts best with CRLF; everything else is LF.
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.dart text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.png binary
+*.ttf binary

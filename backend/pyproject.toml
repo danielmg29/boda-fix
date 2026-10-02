@@ -1,0 +1,42 @@
+[project]
+name = "boda-fix-api"
+version = "0.1.0"
+description = "Boda Fix API - an Adaptive Convergence backend"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "channels>=4.3",
+    "channels-redis>=4.3",
+    "django>=6.1,<6.2",
+    "django-environ>=0.14.0",
+    "django-tasks-db>=0.13.0",
+    "psycopg[binary,pool]>=3.3.6",
+    "redis>=5",
+    "uvicorn[standard]>=0.54.0",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "daphne>=4.2.3",
+    "hypothesis>=6.168.3",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.16.9",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]

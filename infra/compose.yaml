@@ -1,0 +1,45 @@
+# The backend on your computer:  docker compose -f infra/compose.yaml up -d --build
+# The Android emulator reaches it at http://10.0.2.2:8000 (10.0.2.2 means "the computer I run on").
+name: boda-fix
+
+x-api: &api
+  build: { context: .., dockerfile: infra/docker/api.Dockerfile }
+  env_file: ../.env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DATABASE_URL: postgres://boda:boda@db:5432/boda
+    REDIS_URL: redis://redis:6379/0
+    MAIL_HOST: mailpit
+    MEDIA_ROOT: /media
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+  volumes: ["../backend:/app", "../contract:/contract", "media:/media"]
+
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_DB: boda, POSTGRES_USER: boda, POSTGRES_PASSWORD: boda }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U boda"], interval: 3s, retries: 20 }
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+  mailpit:
+    image: axllent/mailpit
+    ports: ["8025:8025"]                 # open http://localhost:8025 to read sign-in codes
+  api:
+    <<: *api
+    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload"
+    ports: ["8000:8000"]
+  relay:
+    <<: *api
+    command: python manage.py outbox_relay
+    restart: unless-stopped              # the supervisor: if it exits, Docker starts it again
+  worker:
+    <<: *api
+    command: python manage.py db_worker
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:

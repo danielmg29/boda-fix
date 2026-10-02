@@ -1,0 +1,54 @@
+name: boda_fix
+description: "Boda Fix - job cards for boda-boda garages. The Android client of an Adaptive Convergence backend."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: any
+  dio: any
+  go_router: any
+  drift: any
+  drift_flutter: any
+  web_socket_channel: any
+  flutter_secure_storage: any
+  image_picker: any
+  connectivity_plus: any
+  uuid: any
+  path_provider: any
+  workmanager: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+  build_runner: any
+  drift_dev: any
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: BigShouldersStencil
+      fonts:
+        - asset: assets/fonts/BigShouldersStencil-ExtraBold.ttf
+          weight: 800
+    - family: BigShoulders
+      fonts:
+        - asset: assets/fonts/BigShoulders-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BigShoulders-ExtraBold.ttf
+          weight: 800
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Archivo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Archivo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Archivo-Bold.ttf
+          weight: 700

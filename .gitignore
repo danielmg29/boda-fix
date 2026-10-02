@@ -1,0 +1,36 @@
+# --- the runner's working folders on your PC (never part of the project) ---
+/_logs/
+/_queue/
+/_inbox/
+/_smoke/
+
+# --- secrets ---
+.env
+*.jks
+*.keystore
+key.properties
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+backend/media/
+backend/staticfiles/
+
+# --- Flutter / Dart ---
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+# generated from design/ and contract/ by `just app-gen` (and by CI)
+app/lib/theme/tokens.g.dart
+app/lib/contract/contract.g.dart
+app/lib/**/*.g.dart
+
+# --- editors ---
+.idea/
+.vscode/
+*.iml
