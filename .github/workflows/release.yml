@@ -43,7 +43,8 @@ jobs:
           BODA_KEY_PASSWORD: ${{ secrets.BODA_KEY_PASSWORD }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          flutter build apk --release \
+          # Phones only (ARM): leaving out the x86 emulator code makes the APK much smaller.
+          flutter build apk --release --target-platform android-arm,android-arm64 \
             --build-name="$VERSION" --build-number="${{ github.run_number }}" \
             --dart-define=API_URL="${{ vars.API_URL }}"
           cp build/app/outputs/flutter-apk/app-release.apk "build/boda-fix-$GITHUB_REF_NAME.apk"

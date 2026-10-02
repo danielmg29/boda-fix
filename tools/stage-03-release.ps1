@@ -34,7 +34,7 @@ Prepare-App
 Run "Build the signed release APK" {
   # A release build only talks HTTPS. This local check uses the address the published
   # backend will have; the GitHub workflow uses the API_URL variable instead.
-  flutter build apk --release --dart-define=API_URL=https://boda-fix-api.onrender.com
+  flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=API_URL=https://boda-fix-api.onrender.com
 }
 Run "Check the signature" {
   $apksigner = Get-ChildItem (Join-Path $Sdk "build-tools") -Directory | Sort-Object Name | Select-Object -Last 1

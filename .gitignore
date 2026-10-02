@@ -34,3 +34,6 @@ app/lib/**/*.g.dart
 .idea/
 .vscode/
 *.iml
+
+# the runner reads this; not part of the project
+tools/commit-message.txt

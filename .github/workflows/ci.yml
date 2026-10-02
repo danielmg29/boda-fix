@@ -6,7 +6,11 @@ on:
   pull_request:
   push: { branches: [main] }
 
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+# Block style, not { ... }: "${{ }}" inside a one-line YAML map breaks the parser
+# (the first push of this repository failed in 0 seconds because of exactly that).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
