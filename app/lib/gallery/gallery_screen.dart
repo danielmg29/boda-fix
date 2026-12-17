@@ -1,7 +1,11 @@
-// The recipe gallery: every primitive in every tone, on one screen. It is how a designer
-// and a developer check the theme together, before any real data exists (Chapter 5).
+// The gallery: every dynamic component, in every variant and state, on one screen. It is how a
+// designer and a developer check the look together, before any real data exists.
 import 'package:flutter/material.dart';
 
+import '../kernel/ui/dynamic/dynamic_badge.dart';
+import '../kernel/ui/dynamic/dynamic_button.dart';
+import '../kernel/ui/dynamic/dynamic_card.dart';
+import '../kernel/ui/dynamic/dynamic_feedback.dart';
 import '../kernel/ui/primitives/primitives.dart';
 import '../theme/recipes.dart';
 
@@ -13,32 +17,24 @@ class GalleryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.recipe;
-    final t = context.tokens;
-    Widget ticket(String plate, String stamp, Tone tone, String fault, String meta,
-            {bool urgent = false, bool pending = false}) =>
-        TicketCard(
-          urgent: urgent,
-          onTap: () {},
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              NumberPlate(plate),
-              StatusStamp(label: stamp, tone: tone),
-            ]),
-            const SizedBox(height: 10),
-            Text(fault, style: r.body(size: 17, weight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text(meta, style: r.meta),
-            if (pending) ...[const SizedBox(height: 8), const PendingNote()],
-          ]),
+    void press() {}
+    Widget ticket(String plate, String stamp, Tone tone, String fault, String meta, [Set<CardState> states = const {}]) =>
+        DynamicCard(
+          states: states,
+          onTap: press,
+          slots: (
+            title: NumberPlate(plate),
+            badge: DynamicBadge(variant: BadgeVariant.stamp, label: stamp, tone: tone),
+            headline: Text(fault, style: r.body(size: 17, weight: FontWeight.w600)),
+            body: null,
+            footer: Text(meta, style: r.meta),
+            trailing: null,
+          ),
         );
 
     return Scaffold(
       body: Column(children: [
-        GarageBar(
-          subtitle: 'Otieno Motors, Kariobangi',
-          title: 'Job board',
-          bottom: offline ? const OfflineBanner(pending: 2) : null,
-        ),
+        const GarageBar(subtitle: 'Otieno Motors, Kariobangi', title: 'Job board'),
         Expanded(
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 120), children: [
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -46,43 +42,60 @@ class GalleryScreen extends StatelessWidget {
               ChoiceChip(label: const Text('Waiting parts 2'), selected: false, onSelected: (_) {}),
               ChoiceChip(label: const Text('Ready 3'), selected: false, onSelected: (_) {}),
             ]),
-            const SizedBox(height: 14),
-            ticket('KMFB 482L', 'Diagnosing', Tone.info, 'Front brake not holding',
-                'Juma Kiprono, came in 12 min ago', urgent: true),
-            const SizedBox(height: 12),
-            ticket('KMDK 117C', 'Waiting parts', Tone.warning, 'Chain slipping, sprocket worn',
-                'Achieng Were, waiting 1 h 05 min'),
-            const SizedBox(height: 12),
-            ticket('KMGA 905Q', 'Fixing', Tone.primary, "Won't start in the morning",
-                'Brian Mutua, came in 40 min ago', pending: true),
-            const SizedBox(height: 12),
-            ticket('KMEZ 230A', 'Ready', Tone.success, 'Rear tyre puncture', 'Peter Njoroge, KES 350 to pay'),
-            const SizedBox(height: 24),
-            Text('Every tone', style: r.label),
-            const SizedBox(height: 10),
-            Wrap(spacing: 14, runSpacing: 14, children: [
-              for (final tone in Tone.values) StatusStamp(label: tone.name, tone: tone),
+            _Shelf('DynamicCard: one variant, four states', [
+              ticket('KMDK 117C', 'Waiting parts', Tone.warning, 'Chain slipping, sprocket worn',
+                  'Achieng Were, waiting 1 h 05 min'),
+              ticket('KMFB 482L', 'Diagnosing', Tone.info, 'Front brake not holding',
+                  'Juma Kiprono, came in 12 min ago', {CardState.urgent}),
+              ticket('KMGA 905Q', 'Fixing', Tone.primary, "Won't start in the morning",
+                  'Brian Mutua, came in 40 min ago', {CardState.pending}),
+              const DynamicCard(states: {CardState.loading}),
             ]),
-            const SizedBox(height: 24),
-            const Row(children: [
-              NumberPlate('KMFB 482L', size: 30),
-              SizedBox(width: 16),
-              Money('1050.00', size: 30),
+            _Shelf('DynamicBadge: every tone', [
+              Wrap(spacing: 14, runSpacing: 14, children: [
+                for (final tone in Tone.values) DynamicBadge(variant: BadgeVariant.stamp, label: tone.name, tone: tone),
+                for (final tone in Tone.values) DynamicBadge(label: tone.name, tone: tone),
+                const DynamicBadge(variant: BadgeVariant.tag, label: 'Mechanic'),
+              ]),
             ]),
-            const SizedBox(height: 24),
-            Row(children: [
-              Expanded(child: OutlinedButton(onPressed: () {}, child: const Text('Add part'))),
-              const SizedBox(width: 10),
-              Expanded(child: FilledButton(onPressed: () {}, child: const Text('Mark fixed'))),
+            _Shelf('DynamicButton: four variants, then three states', [
+              Wrap(spacing: 12, runSpacing: 14, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                for (final v in ButtonVariant.values) DynamicButton(label: v.name, variant: v, onPressed: press),
+                DynamicButton(label: 'Cancel job', variant: ButtonVariant.outline, tone: Tone.danger, onPressed: press),
+              ]),
+              Wrap(spacing: 12, runSpacing: 14, children: [
+                DynamicButton(label: 'Save', icon: Icons.save_rounded, onPressed: press),
+                DynamicButton(label: 'Save', busy: true, busyLabel: 'Saving...', onPressed: press),
+                const DynamicButton(label: 'Save', icon: Icons.save_rounded, onPressed: null),
+              ]),
             ]),
-            const SizedBox(height: 16),
-            const TextField(decoration: InputDecoration(labelText: 'Number plate', helperText: 'As written on the bike, for example KMFB 482L.')),
-            const SizedBox(height: 8),
-            Text('Tokens: ${r.dark ? 'dark' : 'light'} mode, card ${t.card}', style: r.meta),
+            const _Shelf('DynamicFeedback', [
+              DynamicFeedback(variant: FeedbackVariant.pending),
+              DynamicFeedback(variant: FeedbackVariant.error, body: 'That password is not right.'),
+            ]),
+            const _Shelf('Signature pieces', [
+              Row(children: [NumberPlate('KMFB 482L', size: 30), SizedBox(width: 16), Money('1050.00', size: 30)]),
+            ]),
           ]),
         ),
+        if (offline) DynamicFeedback(variant: FeedbackVariant.offline, body: DynamicFeedback.offlineText(2)),
       ]),
-      floatingActionButton: PlateButton(label: 'New job', icon: Icons.add, onPressed: () {}),
+      floatingActionButton: DynamicButton(label: 'New job', icon: Icons.add, onPressed: press),
     );
   }
+}
+
+/// A heading, then samples 12 pixels apart. 28 pixels above, because each shelf is a new subject.
+class _Shelf extends StatelessWidget {
+  const _Shelf(this.title, this.samples);
+
+  final String title;
+  final List<Widget> samples;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 28),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12,
+            children: [Text(title, style: context.recipe.label), ...samples]),
+      );
 }

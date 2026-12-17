@@ -16,11 +16,12 @@ import '../../net/api_client.dart';
 import '../../result.dart';
 import '../../session/session.dart';
 import '../../state/providers.dart';
-import '../feedback.dart';
-import '../fields/field_inputs.dart';
+import '../dynamic/dynamic_button.dart';
+import '../dynamic/dynamic_feedback.dart';
+import '../dynamic/dynamic_input.dart';
+import '../dynamic/dynamic_overlay.dart';
 import '../fields/form_controller.dart';
 import '../format.dart';
-import '../primitives/primitives.dart';
 
 /// The commands this person may run on this record right now.
 List<ActionMeta> visibleCommands(ModelMeta model, Map<String, Object?> row, SessionState session) {
@@ -96,33 +97,22 @@ Future<Map<String, Object?>?> _askInput(BuildContext context, ModelMeta model, A
     for (final name in action.input) ?model.field(name),
   ];
   final form = FormController(model, fields: [for (final f in fields) _requiredCopy(f)]);
-  return showModalBottomSheet<Map<String, Object?>>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (context) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(action.label.toUpperCase(), style: context.recipe.figure(26)),
-        if (action.confirm != null) ...[
-          const SizedBox(height: 6),
-          Text(action.confirm!, style: context.recipe.meta),
-        ],
-        const SizedBox(height: 18),
-        for (final f in form.fields) ...[FieldInputs.build(f, form), const SizedBox(height: 16)],
-        const SizedBox(height: 4),
-        SizedBox(
-          width: double.infinity,
-          child: PlateButton(
-            label: action.label,
-            icon: iconFor(action.icon),
-            onPressed: () {
-              if (form.validate()) Navigator.pop(context, form.changes);
-            },
-          ),
-        ),
-      ]),
-    ),
+  return showOverlay<Map<String, Object?>>(
+    context,
+    variant: OverlayVariant.sheet,
+    title: action.label,
+    body: (context) => ListView(shrinkWrap: true, padding: const EdgeInsets.only(top: 6, bottom: 4), children: [
+      if (action.confirm != null) Text(action.confirm!, style: context.recipe.meta),
+      const SizedBox(height: 18),
+      for (final f in form.fields) ...[DynamicInput(field: f, form: form), const SizedBox(height: 16)],
+      DynamicButton(
+        label: action.label,
+        icon: iconFor(action.icon),
+        onPressed: () {
+          if (form.validate()) Navigator.pop(context, form.changes);
+        },
+      ),
+    ]),
     // The sheet is still animating away when the future completes: dispose a moment later.
   ).whenComplete(() {
     unawaited(Future<void>.delayed(const Duration(seconds: 1), form.dispose)); // do not make the caller wait
@@ -159,18 +149,17 @@ class ActionBar extends ConsumerWidget {
     final main = commands.firstWhere((a) => a.tone != Tone.danger && !a.online, orElse: () => commands.first);
     final others = commands.where((a) => a != main).toList();
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PlateButton(label: main.label, icon: iconFor(main.icon), onPressed: () => runAction(context, ref, model, row, main)),
+      DynamicButton(
+          label: main.label, icon: iconFor(main.icon), onPressed: () => runAction(context, ref, model, row, main)),
       if (others.isNotEmpty) const SizedBox(height: 12),
       Wrap(spacing: 10, runSpacing: 10, children: [
         for (final a in others)
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: a.tone == Tone.danger ? context.tokens.danger : null,
-              side: BorderSide(color: a.tone == Tone.danger ? context.tokens.danger : context.tokens.foreground, width: 2),
-            ),
+          DynamicButton(
+            variant: ButtonVariant.outline,
+            tone: a.tone,
+            label: a.online && !online ? '${a.label} (needs network)' : a.label,
+            icon: a.online && !online ? Icons.wifi_off_rounded : iconFor(a.icon),
             onPressed: a.online && !online ? null : () => runAction(context, ref, model, row, a),
-            icon: Icon(a.online && !online ? Icons.wifi_off_rounded : iconFor(a.icon)),
-            label: Text(a.online && !online ? '${a.label} (needs network)' : a.label),
           ),
       ]),
     ]);

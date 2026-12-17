@@ -1,4 +1,4 @@
-// The field registry, write side: one INPUT per contract widget name.
+// Every input in the app, one file: how each kind of field is TYPED.
 //
 // Every input reads and writes through the FormController, shows the field's help text,
 // and shows errors in words under the field (never colour alone).
@@ -14,41 +14,49 @@ import '../../media/photos.dart';
 import '../../state/providers.dart';
 import '../../sync/query.dart';
 import '../format.dart';
-import 'field_views.dart';
-import 'form_controller.dart';
+import '../fields/form_controller.dart';
+import 'dynamic_button.dart';
+import 'dynamic_value.dart';
 
 typedef FieldInputBuilder = Widget Function(FieldMeta field, FormController form);
 
-class FieldInputs {
-  FieldInputs._();
+// 2. VARIANTS  one line for each widget word in the contract
+final Map<String, FieldInputBuilder> _variants = {
+  'plate': (f, form) => _TextInput(f, form, plate: true),
+  'text': (f, form) => _TextInput(f, form),
+  'email': (f, form) => _TextInput(f, form, keyboard: TextInputType.emailAddress),
+  'phone': (f, form) => _TextInput(f, form, keyboard: TextInputType.phone),
+  'textarea': (f, form) => _TextInput(f, form, lines: 3),
+  'currency': (f, form) => _TextInput(f, form, keyboard: const TextInputType.numberWithOptions(decimal: true), money: true),
+  'quantity': (f, form) => _TextInput(f, form, keyboard: TextInputType.number, digits: true),
+  'number': (f, form) => _TextInput(f, form, keyboard: TextInputType.number, digits: true),
+  'select': _ChoiceInput.new,
+  'status': _ChoiceInput.new,
+  'relation': _RelationInput.new,
+  'image': _ImageInput.new,
+  'relative-time': _DateTimeInput.new,
+  'datetime': _DateTimeInput.new,
+  'status-boolean': _SwitchInput.new,
+};
 
-  static final Map<String, FieldInputBuilder> _builders = {
-    'plate': (f, form) => _TextInput(f, form, plate: true),
-    'text': (f, form) => _TextInput(f, form),
-    'email': (f, form) => _TextInput(f, form, keyboard: TextInputType.emailAddress),
-    'phone': (f, form) => _TextInput(f, form, keyboard: TextInputType.phone),
-    'textarea': (f, form) => _TextInput(f, form, lines: 3),
-    'currency': (f, form) => _TextInput(f, form, keyboard: const TextInputType.numberWithOptions(decimal: true), money: true),
-    'quantity': (f, form) => _TextInput(f, form, keyboard: TextInputType.number, digits: true),
-    'number': (f, form) => _TextInput(f, form, keyboard: TextInputType.number, digits: true),
-    'select': _ChoiceInput.new,
-    'status': _ChoiceInput.new,
-    'relation': _RelationInput.new,
-    'image': _ImageInput.new,
-    'relative-time': _DateTimeInput.new,
-    'datetime': _DateTimeInput.new,
-    'status-boolean': _SwitchInput.new,
-  };
+class DynamicInput extends StatelessWidget {
+  const DynamicInput({super.key, required this.field, required this.form});
 
-  static void register(String widget, FieldInputBuilder builder) => _builders[widget] = builder;
+  final FieldMeta field;
+  final FormController form;
 
-  static Widget build(FieldMeta field, FormController form) {
-    final builder = _builders[field.widget];
-    return builder != null ? builder(field, form) : _TextInput(field, form);
-  }
+  static void register(String widget, FieldInputBuilder builder) => _variants[widget] = builder;
+
+  @override
+  Widget build(BuildContext context) =>
+      _variants[field.widget]?.call(field, form) ?? _TextInput(field, form);
 }
 
-/// Label above, help and errors below: the same frame for every input.
+// 3. STATES  what is happening to the field now. Focused and pressed are not in the list:
+// Flutter knows them already, and the theme draws them.
+enum InputState { idle, error }
+
+/// 1. SKELETON  label above, help or errors below: the same frame for every variant.
 class FieldFrame extends StatelessWidget {
   const FieldFrame({super.key, required this.field, required this.errors, required this.child, this.showLabel = true});
 
@@ -56,6 +64,8 @@ class FieldFrame extends StatelessWidget {
   final List<String> errors;
   final Widget child;
   final bool showLabel;
+
+  InputState get state => errors.isEmpty ? InputState.idle : InputState.error;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +78,7 @@ class FieldFrame extends StatelessWidget {
         const SizedBox(height: 8),
       ],
       child,
-      if (errors.isNotEmpty)
+      if (state == InputState.error)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Semantics(
@@ -350,7 +360,7 @@ Future<RelationRef?> pickRelation(BuildContext context, FieldMeta field) {
                         minTileHeight: 60,
                         leading: Initials(name, size: 36),
                         title: Text(name, style: context.recipe.body(size: 16, weight: FontWeight.w700)),
-                        subtitle: secondField == null ? null : Text(FieldViews.text(secondField, row[secondField.name]), style: context.recipe.meta),
+                        subtitle: secondField == null ? null : Text(DynamicValue.text(secondField, row[secondField.name]), style: context.recipe.meta),
                         onTap: () => Navigator.pop(context, RelationRef(list.ids[i], name)),
                       );
                     }),
@@ -364,8 +374,8 @@ Future<RelationRef?> pickRelation(BuildContext context, FieldMeta field) {
 
 // ---------------------------------------------------------------------------------- image
 
-/// Take a photo of the bike. Stage 2 uploads straight away (online); Chapter 21 moves
-/// photos into the outbox so they wait for the network like every other change.
+/// Take a photo of the bike. The photo is kept on the phone and goes through the outbox,
+/// so it waits for the network like every other change (Chapter 22).
 class _ImageInput extends ConsumerStatefulWidget {
   const _ImageInput(this.field, this.form);
 
@@ -415,21 +425,22 @@ class _ImageInputState extends ConsumerState<_ImageInput> {
             errors: [...widget.form.errorsFor(widget.field.name), ?_problem],
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (key != null && '$key'.isNotEmpty) ...[
-                FieldViews.build(context, widget.field, key, large: true),
+                DynamicValue(field: widget.field, value: key, large: true),
                 const SizedBox(height: 10),
               ],
               Wrap(spacing: 10, runSpacing: 10, children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _take(ImageSource.camera),
-                  icon: _busy
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.photo_camera_rounded),
-                  label: Text(key == null ? 'Take photo' : 'Retake'),
+                DynamicButton(
+                  label: key == null ? 'Take photo' : 'Retake',
+                  variant: ButtonVariant.outline,
+                  icon: Icons.photo_camera_rounded,
+                  busy: _busy,
+                  onPressed: () => _take(ImageSource.camera),
                 ),
-                TextButton.icon(
+                DynamicButton(
+                  label: 'From gallery',
+                  variant: ButtonVariant.quiet,
+                  icon: Icons.photo_library_rounded,
                   onPressed: _busy ? null : () => _take(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_rounded),
-                  label: const Text('From gallery'),
                 ),
               ]),
             ]),
@@ -449,6 +460,6 @@ class ReadOnlyField extends StatelessWidget {
   Widget build(BuildContext context) => FieldFrame(
         field: field,
         errors: const [],
-        child: FieldViews.build(context, field, value),
+        child: DynamicValue(field: field, value: value),
       );
 }

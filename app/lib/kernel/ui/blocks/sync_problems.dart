@@ -9,7 +9,8 @@ import '../../../theme/recipes.dart';
 import '../../contract/meta.dart';
 import '../../state/providers.dart';
 import '../../store/database.dart';
-import '../feedback.dart';
+import '../dynamic/dynamic_button.dart';
+import '../dynamic/dynamic_feedback.dart';
 
 final syncProblemsProvider =
     StreamProvider<List<OutboxIntent>>((ref) => ref.watch(runtimeProvider).store.watchProblems());
@@ -123,8 +124,11 @@ class _ProblemCard extends StatelessWidget {
             style: context.recipe.body(size: 14, weight: FontWeight.w600, color: t.danger)),
         const SizedBox(height: 10),
         Wrap(spacing: 10, children: [
-          if (onRetry != null) FilledButton(onPressed: onRetry, child: const Text('Keep mine')),
-          OutlinedButton(onPressed: onDiscard, child: Text(onRetry != null ? 'Use theirs' : 'Remove my change')),
+          if (onRetry != null) DynamicButton(label: 'Keep mine', variant: ButtonVariant.filled, onPressed: onRetry),
+          DynamicButton(
+              label: onRetry != null ? 'Use theirs' : 'Remove my change',
+              variant: ButtonVariant.outline,
+              onPressed: onDiscard),
         ]),
       ]),
     );

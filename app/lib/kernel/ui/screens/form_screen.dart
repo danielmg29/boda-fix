@@ -11,8 +11,9 @@ import '../../media/photos.dart';
 import '../../result.dart';
 import '../../session/session.dart';
 import '../../state/providers.dart';
-import '../feedback.dart';
-import '../fields/field_inputs.dart';
+import '../dynamic/dynamic_button.dart';
+import '../dynamic/dynamic_feedback.dart';
+import '../dynamic/dynamic_input.dart';
 import '../fields/form_controller.dart';
 import '../primitives/primitives.dart';
 
@@ -138,7 +139,7 @@ class _FormScreenState extends ConsumerState<FormScreen> {
                         Text(group.key.toUpperCase(), style: context.recipe.figure(18, color: context.tokens.mutedForeground)),
                         const SizedBox(height: 12),
                       ],
-                      for (final f in group.value) ...[FieldInputs.build(f, form), const SizedBox(height: 20)],
+                      for (final f in group.value) ...[DynamicInput(field: f, form: form), const SizedBox(height: 20)],
                       const SizedBox(height: 8),
                     ],
                   ],
@@ -148,11 +149,8 @@ class _FormScreenState extends ConsumerState<FormScreen> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: form == null
           ? null
-          : PlateButton(
-              label: _saving ? 'Saving...' : 'Save',
-              icon: Icons.save_rounded,
-              onPressed: _saving ? null : _save,
-            ),
+          : DynamicButton(
+              label: 'Save', icon: Icons.save_rounded, busy: _saving, busyLabel: 'Saving...', onPressed: _save),
     );
   }
 

@@ -1,4 +1,4 @@
-// The field registry, read side: one builder per contract WIDGET name.
+// Every value in the app, one file: how each kind of field is SHOWN.
 //
 // The backend says a field is a "plate", a "status", a "currency". The phone looks the
 // word up here and gets a widget. A new field on the server shows up on the phone with
@@ -14,40 +14,45 @@ import '../../contract/records.dart';
 import '../../media/photos.dart';
 import '../format.dart';
 import '../primitives/primitives.dart';
+import 'dynamic_badge.dart';
 
 typedef FieldViewBuilder = Widget Function(BuildContext context, FieldMeta field, Object? value, {bool large});
 
-class FieldViews {
-  FieldViews._();
+// 2. VARIANTS  one line for each widget word in the contract
+final Map<String, FieldViewBuilder> _variants = {
+  'plate': _plate,
+  'status': _status,
+  'select': _choice,
+  'currency': _money,
+  'relative-time': _relative,
+  'datetime': _dateTime,
+  'relation': _relation,
+  'phone': _phone,
+  'code': _code,
+  'quantity': _quantity,
+  'number': _quantity,
+  'image': _image,
+  'status-boolean': _boolean,
+  'textarea': _text,
+  'text': _text,
+  'email': _text,
+};
 
-  static final Map<String, FieldViewBuilder> _builders = {
-    'plate': _plate,
-    'status': _status,
-    'select': _choice,
-    'currency': _money,
-    'relative-time': _relative,
-    'datetime': _dateTime,
-    'relation': _relation,
-    'phone': _phone,
-    'code': _code,
-    'quantity': _quantity,
-    'number': _quantity,
-    'image': _image,
-    'status-boolean': _boolean,
-    'textarea': _text,
-    'text': _text,
-    'email': _text,
-  };
+class DynamicValue extends StatelessWidget {
+  const DynamicValue({super.key, required this.field, required this.value, this.large = false});
 
-  /// Features may add or replace a builder (a configured screen, Chapter 18).
-  static void register(String widget, FieldViewBuilder builder) => _builders[widget] = builder;
+  final FieldMeta field;
+  final Object? value;
+  final bool large; // the same value as a headline
 
-  static Widget build(BuildContext context, FieldMeta field, Object? value, {bool large = false}) {
-    if (value == null || (value is String && value.isEmpty)) {
-      return Text('-', style: context.recipe.meta);
-    }
-    final builder = _builders[field.widget] ?? _text;
-    return builder(context, field, value, large: large);
+  /// Features may add or replace a variant (a configured screen, Chapter 20).
+  static void register(String widget, FieldViewBuilder builder) => _variants[widget] = builder;
+
+  @override
+  Widget build(BuildContext context) {
+    // 3. STATE  empty looks the same in every variant, so it is written once
+    if (value == null || value == '') return Text('-', style: context.recipe.meta);
+    return (_variants[field.widget] ?? _text)(context, field, value, large: large);
   }
 
   /// The plain words for a value: used for semantics, search and the SMS preview.
@@ -72,13 +77,14 @@ Widget _plate(BuildContext context, FieldMeta f, Object? v, {bool large = false}
 
 Widget _status(BuildContext context, FieldMeta f, Object? v, {bool large = false}) {
   final c = f.choice(v);
-  return StatusStamp(label: c?.label ?? '$v', tone: c?.tone ?? Tone.neutral, size: large ? 16 : 12);
+  return DynamicBadge(
+      variant: BadgeVariant.stamp, label: c?.label ?? '$v', tone: c?.tone ?? Tone.neutral, size: large ? 16 : 12);
 }
 
 /// A choice that is not the status: a small tinted pill ("Urgent", "M-Pesa").
 Widget _choice(BuildContext context, FieldMeta f, Object? v, {bool large = false}) {
   final c = f.choice(v);
-  return TonePill(label: c?.label ?? '$v', tone: c?.tone ?? Tone.neutral);
+  return DynamicBadge(label: c?.label ?? '$v', tone: c?.tone ?? Tone.neutral);
 }
 
 Widget _money(BuildContext context, FieldMeta f, Object? v, {bool large = false}) =>
@@ -122,7 +128,7 @@ Widget _quantity(BuildContext context, FieldMeta f, Object? v, {bool large = fal
 
 Widget _boolean(BuildContext context, FieldMeta f, Object? v, {bool large = false}) {
   final on = v == true || v == 'true' || v == 'True';
-  return TonePill(label: on ? 'Active' : 'Inactive', tone: on ? Tone.success : Tone.neutral);
+  return DynamicBadge(label: on ? 'Active' : 'Inactive', tone: on ? Tone.success : Tone.neutral);
 }
 
 Widget _image(BuildContext context, FieldMeta f, Object? v, {bool large = false}) {
@@ -157,32 +163,6 @@ Widget _image(BuildContext context, FieldMeta f, Object? v, {bool large = false}
 /// A stored media key ("uploads/otieno-motors/0199....jpg") or a local file path.
 String mediaUrl(String key) =>
     key.startsWith('http') ? key : '${Env.apiUrl}${Contract.current.mediaBase}$key';
-
-/// A soft pill tinted with a tone. Used for every choice that is not the main status.
-class TonePill extends StatelessWidget {
-  const TonePill({super.key, required this.label, required this.tone, this.icon});
-
-  final String label;
-  final Tone tone;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.recipe.tone(tone);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(9, 4, 10, 4),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: context.recipe.dark ? .22 : .12),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: c.withValues(alpha: .45)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: c), const SizedBox(width: 4)],
-        Text(label, style: context.recipe.body(size: 12.5, weight: FontWeight.w700, color: c)),
-      ]),
-    );
-  }
-}
 
 /// Round initials for a person ("Brian Mutua" -> "BM"), in the garage's deep colour.
 class Initials extends StatelessWidget {

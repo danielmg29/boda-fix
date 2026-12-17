@@ -1,4 +1,4 @@
-﻿# Boda Fix - stage 01: the Flutter project, the generated theme and the recipe gallery.
+﻿# Boda Fix - stage 01: the Flutter project, the generated theme and the component gallery.
 . "$PSScriptRoot\lib.ps1"
 Start-Log "stage-01-app"
 $app = Join-Path $BodaRoot "app"

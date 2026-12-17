@@ -8,6 +8,9 @@ import '../../contract/contract.g.dart';
 import '../../kernel/session/session.dart';
 import '../../kernel/state/providers.dart';
 import '../../kernel/ui/overrides.dart';
+import '../../kernel/ui/dynamic/dynamic_button.dart';
+import '../../kernel/ui/dynamic/dynamic_card.dart';
+import '../../kernel/ui/dynamic/dynamic_feedback.dart';
 import '../../kernel/ui/primitives/primitives.dart';
 import '../../theme/recipes.dart';
 
@@ -33,47 +36,50 @@ class PartsUsedBlock extends ConsumerWidget {
       Row(children: [
         Expanded(child: Text('PARTS USED', style: r.figure(18, color: t.mutedForeground))),
         if (canAdd)
-          TextButton.icon(
-            onPressed: () => context.push('/m/jobpart/new?job=${job.id}'),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add part'),
-          ),
+          DynamicButton(
+              label: 'Add part',
+              variant: ButtonVariant.quiet,
+              icon: Icons.add_rounded,
+              onPressed: () => context.push('/m/jobpart/new?job=${job.id}')),
       ]),
       const SizedBox(height: 8),
-      TicketCard(
-        padding: const EdgeInsets.fromLTRB(12, 10, 16, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (parts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(canAdd ? 'No parts yet. Tap "Add part" when you fit one.' : 'No parts used.', style: r.meta),
-            ),
-          for (final p in parts.map(Jobpart.new)) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                Text('${p.quantity ?? 1}×', style: r.figure(18, color: t.mutedForeground)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p.part?.display ?? 'Part', style: r.body(size: 15.5, weight: FontWeight.w600)),
-                    if (p.pending) const PendingNote(),
-                  ]),
-                ),
-                if (p.amount != null) Money(p.amount, size: 16, showCurrency: false),
-              ]),
-            ),
-            Divider(color: t.border, height: 1),
-          ],
-          const SizedBox(height: 10),
-          _line(context, 'Labour', job.labour),
-          _line(context, 'Parts', job.partsTotal),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(child: Text('TOTAL', style: r.figure(20))),
-            Money(job.total, size: 28),
+      DynamicCard(
+        variant: CardVariant.section,
+        slots: (
+          title: null, badge: null, headline: null, footer: null, trailing: null,
+          body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (parts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(canAdd ? 'No parts yet. Tap "Add part" when you fit one.' : 'No parts used.', style: r.meta),
+              ),
+            for (final p in parts.map(Jobpart.new)) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Text('${p.quantity ?? 1}×', style: r.figure(18, color: t.mutedForeground)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.part?.display ?? 'Part', style: r.body(size: 15.5, weight: FontWeight.w600)),
+                      if (p.pending) const DynamicFeedback(variant: FeedbackVariant.pending),
+                    ]),
+                  ),
+                  if (p.amount != null) Money(p.amount, size: 16, showCurrency: false),
+                ]),
+              ),
+              Divider(color: t.border, height: 1),
+            ],
+            const SizedBox(height: 10),
+            _line(context, 'Labour', job.labour),
+            _line(context, 'Parts', job.partsTotal),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: Text('TOTAL', style: r.figure(20))),
+              Money(job.total, size: 28),
+            ]),
           ]),
-        ]),
+        ),
       ),
     ]);
   }

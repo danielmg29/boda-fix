@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../kernel/session/session.dart';
 import '../kernel/state/providers.dart';
-import '../kernel/ui/feedback.dart';
+import '../kernel/ui/dynamic/dynamic_button.dart';
+import '../kernel/ui/dynamic/dynamic_feedback.dart';
 import '../kernel/ui/primitives/primitives.dart';
 import '../kernel/ui/textures.dart';
 import '../theme/recipes.dart';
@@ -106,14 +107,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         if (failure != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Semantics(
-              liveRegion: true,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.error_rounded, color: t.danger, size: 20),
-                const SizedBox(width: 8),
-                Expanded(child: Text(failureText(failure), style: r.body(weight: FontWeight.w600, color: t.danger))),
-              ]),
-            ),
+            child: DynamicFeedback(variant: FeedbackVariant.error, body: failureText(failure)),
           ),
         if (Env.demo && session is! NeedsCode)
           Padding(
@@ -163,11 +157,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
           const SizedBox(height: 22),
-          PlateButton(
-            label: busy ? 'Signing in...' : 'Sign in',
-            icon: Icons.login_rounded,
-            onPressed: busy ? null : _signIn,
-          ),
+          DynamicButton(
+              label: 'Sign in', icon: Icons.login_rounded, busy: busy, busyLabel: 'Signing in...', onPressed: _signIn),
         ]),
       );
 
@@ -187,10 +178,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           onSubmitted: (_) => ref.read(sessionProvider.notifier).verify(_code.text),
         ),
         const SizedBox(height: 22),
-        PlateButton(
-          label: busy ? 'Checking...' : 'Confirm',
+        DynamicButton(
+          label: 'Confirm',
           icon: Icons.verified_rounded,
-          onPressed: busy ? null : () => ref.read(sessionProvider.notifier).verify(_code.text),
+          busy: busy,
+          busyLabel: 'Checking...',
+          onPressed: () => ref.read(sessionProvider.notifier).verify(_code.text),
         ),
       ]);
 }

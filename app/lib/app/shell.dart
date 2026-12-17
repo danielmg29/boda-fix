@@ -9,15 +9,9 @@ import '../kernel/contract/meta.dart';
 import '../kernel/session/session.dart';
 import '../kernel/state/providers.dart';
 import '../kernel/ui/blocks/sync_problems.dart';
+import '../kernel/ui/dynamic/dynamic_feedback.dart';
+import '../kernel/ui/dynamic/dynamic_navbar.dart';
 import '../kernel/ui/format.dart';
-import '../kernel/ui/primitives/primitives.dart';
-
-class Destination {
-  const Destination(this.path, this.label, this.icon);
-  final String path;
-  final String label;
-  final IconData icon;
-}
 
 /// Today first (when the contract has statistics), then every model the role may list,
 /// in the contract's navigation order. Models weighted 90 or more live inside others.
@@ -31,6 +25,15 @@ List<Destination> destinationsFor(SessionState session) {
   ].take(5).toList();
 }
 
+/// Is the side menu open? Only tablets use it. The person decides, so it is a state.
+final menuOpenProvider = NotifierProvider<MenuOpen, bool>(MenuOpen.new);
+
+class MenuOpen extends Notifier<bool> {
+  @override
+  bool build() => true;
+  void toggle() => state = !state;
+}
+
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
 
@@ -39,29 +42,35 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider);
     final online = ref.watch(onlineProvider).value ?? true;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
-    final destinations = destinationsFor(session);
-    final path = location;
-    final index = destinations.indexWhere((d) => path == d.path || path.startsWith('${d.path}/'));
+    final items = destinationsFor(ref.watch(sessionProvider));
+    final index = items.indexWhere((d) => location == d.path || location.startsWith('${d.path}/'));
+    final variant = NavVariant.forWidth(MediaQuery.sizeOf(context).width, open: ref.watch(menuOpenProvider));
+    final bar = items.length < 2
+        ? null // one place needs no menu
+        : DynamicNavbar(
+            variant: variant,
+            items: items,
+            selected: index < 0 ? 0 : index,
+            onSelect: (i) => context.go(items[i].path),
+            onToggle: ref.read(menuOpenProvider.notifier).toggle,
+          );
 
     return Scaffold(
-      body: child,
+      body: Row(children: [
+        if (variant is NavRail) ?bar,
+        Expanded(child: child),
+      ]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
-          child: online ? const SizedBox(width: double.infinity) : OfflineBanner(pending: pending),
+          child: online
+              ? const SizedBox(width: double.infinity)
+              : DynamicFeedback(variant: FeedbackVariant.offline, body: DynamicFeedback.offlineText(pending)),
         ),
         const SyncProblemsStrip(),
-        if (destinations.length >= 2)
-          NavigationBar(
-            selectedIndex: index < 0 ? 0 : index,
-            onDestinationSelected: (i) => context.go(destinations[i].path),
-            destinations: [
-              for (final d in destinations) NavigationDestination(icon: Icon(d.icon), label: d.label),
-            ],
-          ),
+        if (variant is NavBottom) ?bar,
       ]),
     );
   }

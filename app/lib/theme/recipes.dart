@@ -1,13 +1,9 @@
-// Design recipes: the finite, named set of ways a thing can look.
-//
-// A recipe has four axes, spelled exactly like the web kernel (Book 1) and the Figma
-// variants (Book 3): intent, tone, surface and density. Widgets ask the recipe for their
-// colours, padding and type; they never invent a colour or a size of their own.
+// The decisions that every dynamic component shares: what a tone, a surface and a density
+// look like, and the few text styles. The names are the same on the web (Book 1) and in
+// Figma (Book 3). Widgets ask here for colours, padding and type; they never invent their own.
 import 'package:flutter/material.dart';
 
 import 'tokens.g.dart';
-
-enum RecipeIntent { row, card, detail, stat, form, sheet }
 
 enum Tone { neutral, info, success, warning, danger, primary }
 
@@ -17,29 +13,6 @@ enum Density { compact, comfortable, spacious }
 
 Tone toneFromName(String? name) =>
     Tone.values.firstWhere((t) => t.name == name, orElse: () => Tone.neutral);
-
-@immutable
-class RecipeVariants {
-  const RecipeVariants({
-    this.intent = RecipeIntent.card,
-    this.tone = Tone.neutral,
-    this.surface = Surface.bordered,
-    this.density = Density.comfortable,
-  });
-
-  final RecipeIntent intent;
-  final Tone tone;
-  final Surface surface;
-  final Density density;
-
-  RecipeVariants copyWith({RecipeIntent? intent, Tone? tone, Surface? surface, Density? density}) =>
-      RecipeVariants(
-        intent: intent ?? this.intent,
-        tone: tone ?? this.tone,
-        surface: surface ?? this.surface,
-        density: density ?? this.density,
-      );
-}
 
 /// The theme extension every kernel widget reads with `context.recipe`.
 @immutable

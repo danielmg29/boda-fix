@@ -1,8 +1,8 @@
 // The projection rules, checked against the REAL contract: if the backend renames a
 // field or changes a role, these tests fail before a mechanic sees a broken card.
 import 'package:boda_fix/kernel/contract/meta.dart';
-import 'package:boda_fix/kernel/ui/blocks/record_card.dart';
-import 'package:boda_fix/kernel/ui/fields/field_inputs.dart';
+import 'package:boda_fix/kernel/ui/dynamic/record_card.dart';
+import 'package:boda_fix/kernel/ui/dynamic/dynamic_input.dart';
 import 'package:boda_fix/kernel/ui/fields/form_controller.dart';
 import 'package:boda_fix/kernel/ui/slots.dart';
 import 'package:boda_fix/kernel/ui/primitives/primitives.dart';

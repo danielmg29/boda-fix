@@ -11,8 +11,10 @@ import '../../contract/meta.dart';
 import '../../session/session.dart';
 import '../../state/providers.dart';
 import '../../sync/query.dart';
-import '../blocks/record_card.dart';
-import '../feedback.dart';
+import '../dynamic/dynamic_button.dart';
+import '../dynamic/dynamic_card.dart';
+import '../dynamic/dynamic_feedback.dart';
+import '../dynamic/record_card.dart';
 import '../format.dart';
 import '../primitives/primitives.dart';
 import '../slots.dart';
@@ -89,9 +91,16 @@ class _ListScreenState extends ConsumerState<ListScreen> {
             child: switch (list) {
               ListState(status: ListStatus.loading, ids: []) => const _Loading(),
               ListState(status: ListStatus.failed, ids: [], :final failure) =>
-                _Message(icon: Icons.cloud_off_rounded, title: 'Could not load ${model.labelPlural.toLowerCase()}', body: failureText(failure!),
-                    action: TextButton(onPressed: ref.read(recordListProvider(args).notifier).refresh, child: const Text('Try again'))),
-              ListState(ids: []) => _Message(
+                DynamicFeedback(
+                    variant: FeedbackVariant.message,
+                    icon: Icons.cloud_off_rounded,
+                    title: 'Could not load ${model.labelPlural.toLowerCase()}',
+                    body: failureText(failure!),
+                    action: DynamicButton(
+                        label: 'Try again', variant: ButtonVariant.quiet,
+                        onPressed: ref.read(recordListProvider(args).notifier).refresh)),
+              ListState(ids: []) => DynamicFeedback(
+                  variant: FeedbackVariant.message,
                   icon: iconFor(model.icon),
                   title: _filter == null ? 'No ${model.labelPlural.toLowerCase()} yet' : 'Nothing here',
                   body: _filter == null
@@ -116,7 +125,7 @@ class _ListScreenState extends ConsumerState<ListScreen> {
       ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: canCreate
-          ? PlateButton(
+          ? DynamicButton(
               label: model.action('create')!.label,
               icon: Icons.add_rounded,
               onPressed: () => context.push('/m/${model.key}/new'),
@@ -170,36 +179,9 @@ class _Loading extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         children: [
           for (var i = 0; i < 4; i++) ...[
-            Opacity(opacity: 1 - i * .2, child: const TicketCard(child: SizedBox(height: 88))),
+            Opacity(opacity: 1 - i * .2, child: const DynamicCard(states: {CardState.loading})),
             const SizedBox(height: 12),
           ],
         ],
       );
 }
-
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.title, required this.body, this.action});
-
-  final IconData icon;
-  final String title;
-  final String body;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(32, 72, 32, 32),
-        children: [
-          Icon(icon, size: 56, color: context.tokens.mutedForeground),
-          const SizedBox(height: 16),
-          Text(title.toUpperCase(), textAlign: TextAlign.center, style: context.recipe.figure(24)),
-          const SizedBox(height: 8),
-          Text(body, textAlign: TextAlign.center, style: context.recipe.body(color: context.tokens.mutedForeground)),
-          if (action != null) ...[const SizedBox(height: 12), Center(child: action)],
-        ],
-      );
-}
-
-/// Exposed so other screens (Today) can reuse the empty and error look.
-Widget messageView({required IconData icon, required String title, required String body}) =>
-    _Message(icon: icon, title: title, body: body);

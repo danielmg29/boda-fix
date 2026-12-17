@@ -157,7 +157,7 @@ Windows PC with an Android emulator.
 |---|---|---|---|
 | 🧱 | **Day 1 · The backend** | Django kernel, `Job` / `Part` / `JobPart`, rules (job numbers, totals, stock), commands, roles, phone tokens | 70 backend tests |
 | 📜 | **Day 2 · The contract** | `manage.py contract export` → `ac-contract.json`, plus Dart generators for tokens and record types | contract check in CI |
-| 🎨 | **Day 3 · The look** | design tokens, recipes, four textures painted in code, number plates, stamps, tickets | the recipe gallery, light and dark |
+| 🎨 | **Day 3 · The look** | design tokens, recipes, four textures painted in code, number plates, stamps, tickets | the component gallery, light and dark |
 | 🗄️ | **Day 4 · The phone's memory** | Drift store: records, query windows, cursors; outbox; serial executor; supervisor | store tests on real SQLite |
 | 🧭 | **Day 5 · The screens** | field registry, slots, list / detail / form screens, actions, Today board, sign-in, router | 10 screens against the real API |
 | 🐛 | **Day 6 · The hard bugs** | CSRF on phone sign-in, a future that waited for itself, raw SQL that never told the screen | a test for every one |

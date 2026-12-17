@@ -7,9 +7,10 @@ import '../../../theme/recipes.dart';
 import '../../contract/meta.dart';
 import '../../state/providers.dart';
 import '../actions/actions.dart';
-import '../fields/field_views.dart';
+import '../dynamic/dynamic_card.dart';
+import '../dynamic/dynamic_feedback.dart';
+import '../dynamic/dynamic_value.dart';
 import '../overrides.dart';
-import '../primitives/primitives.dart';
 import '../slots.dart';
 import '../textures.dart';
 
@@ -45,7 +46,7 @@ class DetailScreen extends ConsumerWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
           sliver: SliverList.list(children: [
-            if (row['_pending'] == true) ...[const PendingNote(), const SizedBox(height: 14)],
+            if (row['_pending'] == true) ...[const DynamicFeedback(variant: FeedbackVariant.pending), const SizedBox(height: 14)],
             if (s.headline != null && row[s.headline!.name] != null) ...[
               Text(s.headline!.label.toUpperCase(), style: context.recipe.label.copyWith(letterSpacing: 1.2)),
               const SizedBox(height: 6),
@@ -123,14 +124,14 @@ class _Header extends StatelessWidget {
                       child: title == null
                           ? const SizedBox.shrink()
                           : title.widget == 'plate'
-                              ? FieldViews.build(context, title, row[title.name], large: true)
+                              ? DynamicValue(field: title, value: row[title.name], large: true)
                               : Semantics(
                                   header: true,
                                   child: Text('${row[title.name] ?? ''}'.toUpperCase(), style: context.recipe.title.copyWith(fontSize: 34))),
                     ),
                   ),
                   if (slots.badge != null && row[slots.badge!.name] != null)
-                    _OnDark(child: FieldViews.build(context, slots.badge!, row[slots.badge!.name], large: true)),
+                    _OnDark(child: DynamicValue(field: slots.badge!, value: row[slots.badge!.name], large: true)),
                 ]),
               ),
             ]),
@@ -168,25 +169,28 @@ class _Section extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title.toUpperCase(), style: r.figure(18, color: context.tokens.mutedForeground)),
       const SizedBox(height: 8),
-      TicketCard(
-        padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
-        child: Column(children: [
-          for (final (i, f) in fields.indexed) ...[
-            if (i > 0) Divider(color: context.tokens.border, height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                SizedBox(width: 110, child: Text(f.label, style: r.label)),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FieldViews.build(context, f, row[f.name], large: f.widget == 'image'),
+      DynamicCard(
+        variant: CardVariant.section,
+        slots: (
+          title: null, badge: null, headline: null, footer: null, trailing: null,
+          body: Column(children: [
+            for (final (i, f) in fields.indexed) ...[
+              if (i > 0) Divider(color: context.tokens.border, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  SizedBox(width: 110, child: Text(f.label, style: r.label)),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DynamicValue(field: f, value: row[f.name], large: f.widget == 'image'),
+                    ),
                   ),
-                ),
-              ]),
-            ),
-          ],
-        ]),
+                ]),
+              ),
+            ],
+          ]),
+        ),
       ),
     ]);
   }
